@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SMART RETAIL</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#3B82F6',
+                        secondary: '#1E40AF',
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-gray-100">
+    <div class="min-h-screen">
+        <!-- Header -->
+        <header class="bg-white shadow-md">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center space-x-4">
+                        <div class="flex items-center space-x-3 cursor-pointer" id="profileButton">
+                            <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ0qFuR8lxo7gnQZK7NqyGpCxfbBUbRV8eOfQ&s" 
+                                 alt="Store Owner" 
+                                 class="w-10 h-10 rounded-full object-cover">
+                            <div>
+                                <p class="font-semibold text-gray-800">Store Owner</p>
+                                <p class="text-sm text-gray-500">Administrator</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <h1 class="text-2xl font-bold text-primary">SMART RETAIL</h1>
+                    
+                    <div class="flex items-center space-x-4">
+                        <div class="relative">
+                            <input type="text" 
+                                   placeholder="Search products..." 
+                                   class="w-64 px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                            <button class="absolute right-2 top-2 text-gray-400 hover:text-primary">
+                                <i class="fas fa-search"></i>
+                            </button>
+                        </div>
+                        <button id="voiceAssistant" class="p-2 rounded-full bg-primary text-white hover:bg-secondary transition-colors">
+                            <i class="fas fa-microphone"></i>
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Navigation Tabs -->
+                <div class="mt-4 flex space-x-4 border-b">
+                    <button class="tab-btn active px-4 py-2 text-primary border-b-2 border-primary" data-tab="store">Store</button>
+                    <button class="tab-btn px-4 py-2 text-gray-600 hover:text-primary" data-tab="analytics">Analytics</button>
+                    <button class="tab-btn px-4 py-2 text-gray-600 hover:text-primary" data-tab="predictions">Predictions</button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+            <!-- Store Tab Content -->
+            <div id="store-tab" class="tab-content">
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                    <!-- Products Section -->
+                    <div class="lg:col-span-2">
+                        <div class="flex justify-between items-center mb-6">
+                            <button id="addProductBtn" class="px-4 py-2 bg-primary text-white rounded-lg hover:bg-secondary transition-colors flex items-center space-x-2">
+                                <i class="fas fa-plus"></i>
+                                <span>Add New Item</span>
+                            </button>
+                            <button id="generateBill" class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors flex items-center space-x-2">
+                                <i class="fas fa-file-invoice"></i>
+                                <span>Generate Bill</span>
+                            </button>
+                        </div>
+                        <div id="productList" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+                    </div>
+
+                    <!-- Cart Section -->
+                    <div class="bg-white rounded-lg shadow-md p-6">
+                        <h2 class="text-xl font-semibold mb-4">Shopping Cart</h2>
+                        <div id="cartItems" class="space-y-4 mb-6"></div>
+                        <div class="border-t pt-4">
+                            <div class="flex justify-between items-center mb-4">
+                                <h3 class="text-lg font-semibold">Total:</h3>
+                                <span class="text-xl font-bold text-primary">₹<span id="total">0</span></span>
+                            </div>
+                            <div class="space-y-4">
+                                <div class="flex items-center space-x-2">
+                                    <label class="text-gray-600">Amount Paid:</label>
+                                    <input type="number" 
+                                           id="paid" 
+                                           min="0" 
+                                           step="0.01" 
+                                           class="flex-1 px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary">
+                                </div>
+                                <div class="flex justify-between items-center">
+                                    <span class="text-gray-600">Change:</span>
+                                    <span class="text-lg font-semibold">₹<span id="change">0</span></span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Analytics Tab Content -->
+            <div id="analytics-tab" class="tab-content hidden">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <!-- Sales Analytics -->
+                    <div class="bg-white rounded-lg shadow-md p-6">
+                        <h2 class="text-xl font-semibold mb-4">Sales Analytics</h2>
+                        <div class="grid grid-cols-2 gap-4 mb-6">
+                            <div class="bg-blue-50 p-4 rounded-lg">
+                                <h3 class="text-sm text-gray-600">Total Sales</h3>
+                                <p class="text-2xl font-bold text-primary" id="totalSales">₹0</p>
+                            </div>
+                            <div class="bg-green-50 p-4 rounded-lg">
+                                <h3 class="text-sm text-gray-600">Average Daily Sales</h3>
+                                <p class="text-2xl font-bold text-green-600" id="avgDailySales">₹0</p>
+                            </div>
+                            <div class="bg-yellow-50 p-4 rounded-lg">
+                                <h3 class="text-sm text-gray-600">Max Sales</h3>
+                                <p class="text-2xl font-bold text-yellow-600" id="maxSales">₹0</p>
+                            </div>
+                            <div class="bg-red-50 p-4 rounded-lg">
+                                <h3 class="text-sm text-gray-600">Min Sales</h3>
+                                <p class="text-2xl font-bold text-red-600" id="minSales">₹0</p>
+                            </div>
+                        </div>
+                        <div class="h-64">
+                            <canvas id="salesChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Inventory Analytics -->
+                    <div class="bg-white rounded-lg shadow-md p-6">
+                        <h2 class="text-xl font-semibold mb-4">Inventory Analytics</h2>
+                        <div class="grid grid-cols-2 gap-4 mb-6">
+                            <div class="bg-blue-50 p-4 rounded-lg">
+                                <h3 class="text-sm text-gray-600">Current Stock</h3>
+                                <p class="text-2xl font-bold text-primary" id="currentStock">0</p>
+                            </div>
+                            <div class="bg-green-50 p-4 rounded-lg">
+                                <h3 class="text-sm text-gray-600">Average Stock Level</h3>
+                                <p class="text-2xl font-bold text-green-600" id="avgStockLevel">0</p>
+                            </div>
+                            <div class="bg-yellow-50 p-4 rounded-lg">
+                                <h3 class="text-sm text-gray-600">Stock Turnover</h3>
+                                <p class="text-2xl font-bold text-yellow-600" id="stockTurnover">0</p>
+                            </div>
+                            <div class="bg-red-50 p-4 rounded-lg">
+                                <h3 class="text-sm text-gray-600">Low Stock Items</h3>
+                                <p class="text-2xl font-bold text-red-600" id="lowStockItems">0</p>
+                            </div>
+                        </div>
+                        <div class="h-64">
+                            <canvas id="inventoryChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Predictions Tab Content -->
+            <div id="predictions-tab" class="tab-content hidden">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <!-- Sales Prediction -->
+                    <div class="bg-white rounded-lg shadow-md p-6">
+                        <h2 class="text-xl font-semibold mb-4">Sales Prediction</h2>
+                        <form id="salesPredictionForm" class="space-y-4 mb-6">
+                            <div>
+                                <label class="block text-gray-600 mb-2">Day of Week</label>
+                                <select class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary" name="day_of_week">
+                                    <option value="1">Monday</option>
+                                    <option value="2">Tuesday</option>
+                                    <option value="3">Wednesday</option>
+                                    <option value="4">Thursday</option>
+                                    <option value="5">Friday</option>
+                                    <option value="6">Saturday</option>
+                                    <option value="7">Sunday</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-gray-600 mb-2">Month</label>
+                                <select class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary" name="month">
+                                    <option value="1">January</option>
+                                    <option value="2">February</option>
+                                    <option value="3">March</option>
+                                    <option value="4">April</option>
+                                    <option value="5">May</option>
+                                    <option value="6">June</option>
+                                    <option value="7">July</option>
+                                    <option value="8">August</option>
+                                    <option value="9">September</option>
+                                    <option value="10">October</option>
+                                    <option value="11">November</option>
+                                    <option value="12">December</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-gray-600 mb-2">Is Holiday</label>
+                                <select class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary" name="is_holiday">
+                                    <option value="0">No</option>
+                                    <option value="1">Yes</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-gray-600 mb-2">Price</label>
+                                <input type="number" name="price" class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary" required>
+                            </div>
+                            <div>
+                                <label class="block text-gray-600 mb-2">Discount (%)</label>
+                                <input type="number" name="discount" class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary" required>
+                            </div>
+                            <button type="submit" class="w-full px-4 py-2 bg-primary text-white rounded-lg hover:bg-secondary transition-colors">
+                                Predict Sales
+                            </button>
+                        </form>
+                        <div id="salesPredictionResult" class="hidden">
+                            <div class="bg-blue-50 p-4 rounded-lg">
+                                <h3 class="text-sm text-gray-600">Predicted Sales</h3>
+                                <p class="text-2xl font-bold text-primary" id="predictedSales">0</p>
+                            </div>
+                            <div class="mt-4">
+                                <h3 class="text-sm text-gray-600 mb-2">Confidence Score</h3>
+                                <div class="w-full bg-gray-200 rounded-full h-2.5">
+                                    <div class="bg-primary h-2.5 rounded-full" id="confidenceBar" style="width: 0%"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Inventory Prediction -->
+                    <div class="bg-white rounded-lg shadow-md p-6">
+                        <h2 class="text-xl font-semibold mb-4">Inventory Prediction</h2>
+                        <form id="inventoryPredictionForm" class="space-y-4 mb-6">
+                            <div>
+                                <label class="block text-gray-600 mb-2">Current Stock</label>
+                                <input type="number" name="current_stock" class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary" required>
+                            </div>
+                            <div>
+                                <label class="block text-gray-600 mb-2">Days Since Restock</label>
+                                <input type="number" name="days_since_restock" class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary" required>
+                            </div>
+                            <div>
+                                <label class="block text-gray-600 mb-2">Average Daily Sales</label>
+                                <input type="number" name="avg_daily_sales" class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary" required>
+                            </div>
+                            <div>
+                                <label class="block text-gray-600 mb-2">Season</label>
+                                <select class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary" name="season">
+                                    <option value="1">Spring</option>
+                                    <option value="2">Summer</option>
+                                    <option value="3">Fall</option>
+                                    <option value="4">Winter</option>
+                                </select>
+                            </div>
+                            <button type="submit" class="w-full px-4 py-2 bg-primary text-white rounded-lg hover:bg-secondary transition-colors">
+                                Predict Inventory
+                            </button>
+                        </form>
+                        <div id="inventoryPredictionResult" class="hidden">
+                            <div class="bg-blue-50 p-4 rounded-lg">
+                                <h3 class="text-sm text-gray-600">Predicted Stock Level</h3>
+                                <p class="text-2xl font-bold text-primary" id="predictedStock">0</p>
+                            </div>
+                            <div class="mt-4">
+                                <h3 class="text-sm text-gray-600 mb-2">Confidence Score</h3>
+                                <div class="w-full bg-gray-200 rounded-full h-2.5">
+                                    <div class="bg-primary h-2.5 rounded-full" id="inventoryConfidenceBar" style="width: 0%"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Profile Modal -->
+    <div id="profileModal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center">
+        <div class="bg-white rounded-lg p-6 max-w-md w-full mx-4">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-xl font-semibold">Store Owner Details</h2>
+                <button class="close text-gray-500 hover:text-gray-700">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="text-center mb-6">
+                <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQRBQO-rwz9JUTKyAS-0C_5Sjbc3G5b5tMSlA&s" 
+                     alt="Store Owner" 
+                     class="w-24 h-24 rounded-full mx-auto mb-4">
+            </div>
+            <div class="space-y-4">
+                <div class="flex justify-between">
+                    <span class="text-gray-600">Name:</span>
+                    <span class="font-semibold">BATCH 09</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-gray-600">Role:</span>
+                    <span class="font-semibold">Store Administrator</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-gray-600">Store Name:</span>
+                    <span class="font-semibold">B.tech Mart</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-gray-600">Contact:</span>
+                    <span class="font-semibold">+91 7075134359</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-gray-600">Email:</span>
+                    <span class="font-semibold">we4_batch09@smartretail.com</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-gray-600">Address:</span>
+                    <span class="font-semibold">Hyderabad, Hyderabad District, City</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Item Modal -->
+    <div id="modal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center">
+        <div class="bg-white rounded-lg p-6 max-w-md w-full mx-4">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-xl font-semibold">Add New Item</h2>
+                <button class="close text-gray-500 hover:text-gray-700">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <form id="itemForm" class="space-y-4">
+                <div>
+                    <label class="block text-gray-600 mb-2">Name:</label>
+                    <input type="text" 
+                           id="name" 
+                           required 
+                           class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary">
+                </div>
+                <div>
+                    <label class="block text-gray-600 mb-2">Price (₹):</label>
+                    <input type="number" 
+                           id="price" 
+                           min="0" 
+                           step="0.01" 
+                           required 
+                           class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary">
+                </div>
+                <div>
+                    <label class="block text-gray-600 mb-2">Category:</label>
+                    <select id="category" 
+                            required 
+                            class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary">
+                        <option value="Food">Food</option>
+                        <option value="Drinks">Drinks</option>
+                        <option value="Snacks">Snacks</option>
+                        <option value="Soap">Soap</option>
+                        <option value="Shampoo">Shampoo</option>
+                        <option value="Chocolate">Chocolate</option>
+                        <option value="Kitchen Items">Kitchen Items</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-gray-600 mb-2">Quantity:</label>
+                    <input type="number" 
+                           id="quantity" 
+                           min="1" 
+                           required 
+                           class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary">
+                </div>
+                <div>
+                    <label class="block text-gray-600 mb-2">Low Stock Alert Quantity:</label>
+                    <input type="number" 
+                           id="lowStockAlert" 
+                           min="1" 
+                           required 
+                           class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary">
+                </div>
+                <div>
+                    <label class="block text-gray-600 mb-2">Product Image URL:</label>
+                    <input type="url" 
+                           id="image" 
+                           placeholder="Enter image URL" 
+                           class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary">
+                </div>
+                <button type="submit" 
+                        class="w-full px-4 py-2 bg-primary text-white rounded-lg hover:bg-secondary transition-colors">
+                    Add Item
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Bill Modal -->
+    <div id="billModal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center">
+        <div class="bg-white rounded-lg p-6 max-w-md w-full mx-4">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-xl font-semibold">Bill Details</h2>
+                <button class="close text-gray-500 hover:text-gray-700">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div id="billContent" class="space-y-4">
+                <div id="billItems" class="space-y-2"></div>
+                <div class="border-t pt-4 space-y-2">
+                    <div class="flex justify-between">
+                        <span class="text-gray-600">Total Amount:</span>
+                        <span class="font-semibold">₹<span id="billTotal">0</span></span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-600">Amount Paid:</span>
+                        <span class="font-semibold">₹<span id="billPaid">0</span></span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-600">Change:</span>
+                        <span class="font-semibold">₹<span id="billChange">0</span></span>
+                    </div>
+                </div>
+            </div>
+            <button id="printBill" 
+                    class="mt-6 w-full px-4 py-2 bg-primary text-white rounded-lg hover:bg-secondary transition-colors flex items-center justify-center space-x-2">
+                <i class="fas fa-print"></i>
+                <span>Print Bill</span>
+            </button>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>

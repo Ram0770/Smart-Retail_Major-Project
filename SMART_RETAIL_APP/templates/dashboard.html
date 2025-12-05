@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Retail Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#6366f1',
+                        secondary: '#8b5cf6',
+                        accent: '#06b6d4',
+                        success: '#10b981',
+                        warning: '#f59e0b',
+                        danger: '#ef4444',
+                        dark: '#1f2937',
+                        light: '#f8fafc'
+                    },
+                    fontFamily: {
+                        'sans': ['Inter', 'ui-sans-serif', 'system-ui'],
+                    },
+                    animation: {
+                        'fade-in': 'fadeIn 0.5s ease-in-out',
+                        'slide-up': 'slideUp 0.3s ease-out',
+                        'bounce-in': 'bounceIn 0.6s ease-out',
+                        'pulse-slow': 'pulse 3s infinite',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        @keyframes slideUp {
+            from { transform: translateY(20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        
+        @keyframes bounceIn {
+            0% { transform: scale(0.3); opacity: 0; }
+            50% { transform: scale(1.05); }
+            70% { transform: scale(0.9); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        
+        .glass-effect {
+            backdrop-filter: blur(16px) saturate(180%);
+            background-color: rgba(255, 255, 255, 0.75);
+            border: 1px solid rgba(255, 255, 255, 0.125);
+        }
+        
+        .dark .glass-effect {
+            background-color: rgba(17, 25, 40, 0.75);
+            border: 1px solid rgba(255, 255, 255, 0.125);
+        }
+        
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        
+        .card-hover {
+            transition: all 0.3s ease;
+        }
+        
+        .card-hover:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.15);
+        }
+        
+        .voice-pulse {
+            animation: pulse 2s infinite;
+        }
+        
+        .voice-active {
+            background: linear-gradient(45deg, #ff6b6b, #ffd93d);
+            animation: pulse 1s infinite;
+        }
+        
+        .floating-action {
+            box-shadow: 0 8px 25px rgba(99, 102, 241, 0.3);
+        }
+
+        .receipt-paper {
+            background: linear-gradient(to bottom, #ffffff 0%, #f8f9fa 100%);
+            border: 1px dashed #dee2e6;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-slate-50 to-blue-50 dark:from-gray-900 dark:to-blue-900 font-sans">
+    <!-- Navigation -->
+    <nav class="fixed top-0 left-0 right-0 z-50 glass-effect">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <!-- Logo & Brand -->
+                <div class="flex items-center space-x-4">
+                    <div class="flex-shrink-0">
+                        <div class="w-10 h-10 bg-gradient-to-r from-primary to-secondary rounded-xl flex items-center justify-center">
+                            <i class="fas fa-store text-white text-lg"></i>
+                        </div>
+                    </div>
+                    <div>
+                        <h1 class="text-xl font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">
+                            Smart Retail
+                        </h1>
+                        <p class="text-xs text-gray-500" id="storeName">{{ session.store_name or 'Demo Store' }}</p>
+                    </div>
+                </div>
+
+                <!-- Search & Voice -->
+                <div class="flex items-center space-x-4">
+                    <div class="relative">
+                        <input 
+                            type="text" 
+                            id="globalSearch"
+                            placeholder="Search products, analytics..." 
+                            class="w-64 pl-10 pr-4 py-2 bg-white/80 dark:bg-gray-800/80 rounded-xl border border-gray-200 dark:border-gray-700 focus:ring-2 focus:ring-primary focus:border-transparent transition-all duration-300">
+                        <div class="absolute left-3 top-2.5 text-gray-400">
+                            <i class="fas fa-search"></i>
+                        </div>
+                        <button 
+                            id="voiceSearchBtn"
+                            class="absolute right-2 top-2 p-1 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors voice-pulse">
+                            <i class="fas fa-microphone text-primary"></i>
+                        </button>
+                    </div>
+                    
+                    <!-- Theme Toggle -->
+                    <button id="themeToggle" class="p-2 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors">
+                        <i class="fas fa-moon dark:hidden"></i>
+                        <i class="fas fa-sun hidden dark:block"></i>
+                    </button>
+                    
+                    <!-- Profile -->
+                    <div class="relative">
+                        <button id="profileBtn" class="flex items-center space-x-2 p-2 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors">
+                            <img src="https://ui-avatars.com/api/?name={{ session.username or 'User' }}&background=6366f1&color=fff" 
+                                 alt="Profile" class="w-8 h-8 rounded-full">
+                            <span class="text-sm font-medium text-gray-700 dark:text-gray-300">{{ session.username or 'User' }}</span>
+                            <i class="fas fa-chevron-down text-xs text-gray-400"></i>
+                        </button>
+                        
+                        <!-- Profile Dropdown -->
+                        <div id="profileDropdown" class="hidden absolute right-0 mt-2 w-48 bg-white dark:bg-gray-800 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 z-50">
+                            <div class="p-4 border-b border-gray-200 dark:border-gray-700">
+                                <p class="font-medium text-gray-900 dark:text-white">{{ session.username or 'User' }}</p>
+                                <p class="text-sm text-gray-500">{{ session.store_name or 'Demo Store' }}</p>
+                            </div>
+                            <div class="py-2">
+                                <a href="/logout" class="block px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700">
+                                    <i class="fas fa-sign-out-alt mr-2"></i>Logout
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Sidebar -->
+    <aside class="fixed left-0 top-16 bottom-0 w-64 glass-effect overflow-y-auto z-40">
+        <div class="p-6">
+            <!-- Navigation Menu -->
+            <nav class="space-y-2">
+                <a href="#dashboard" class="nav-item active flex items-center space-x-3 px-4 py-3 rounded-xl hover:bg-white/60 dark:hover:bg-gray-800/60 transition-all duration-300">
+                    <i class="fas fa-chart-line text-primary"></i>
+                    <span class="font-medium">Dashboard</span>
+                </a>
+                
+                <a href="#products" class="nav-item flex items-center space-x-3 px-4 py-3 rounded-xl hover:bg-white/60 dark:hover:bg-gray-800/60 transition-all duration-300">
+                    <i class="fas fa-box text-primary"></i>
+                    <span class="font-medium">Products</span>
+                </a>
+                
+                <a href="#sales" class="nav-item flex items-center space-x-3 px-4 py-3 rounded-xl hover:bg-white/60 dark:hover:bg-gray-800/60 transition-all duration-300">
+                    <i class="fas fa-shopping-cart text-primary"></i>
+                    <span class="font-medium">Sales</span>
+                </a>
+
+                <a href="#transactions" class="nav-item flex items-center space-x-3 px-4 py-3 rounded-xl hover:bg-white/60 dark:hover:bg-gray-800/60 transition-all duration-300">
+                    <i class="fas fa-receipt text-primary"></i>
+                    <span class="font-medium">Transactions</span>
+                </a>
+                
+                <a href="#analytics" class="nav-item flex items-center space-x-3 px-4 py-3 rounded-xl hover:bg-white/60 dark:hover:bg-gray-800/60 transition-all duration-300">
+                    <i class="fas fa-chart-pie text-primary"></i>
+                    <span class="font-medium">Analytics</span>
+                </a>
+                
+                <a href="#predictions" class="nav-item flex items-center space-x-3 px-4 py-3 rounded-xl hover:bg-white/60 dark:hover:bg-gray-800/60 transition-all duration-300">
+                    <i class="fas fa-brain text-primary"></i>
+                    <span class="font-medium">AI Predictions</span>
+                </a>
+                
+                <a href="#inventory" class="nav-item flex items-center space-x-3 px-4 py-3 rounded-xl hover:bg-white/60 dark:hover:bg-gray-800/60 transition-all duration-300">
+                    <i class="fas fa-warehouse text-primary"></i>
+                    <span class="font-medium">Inventory</span>
+                </a>
+            </nav>
+            
+            <!-- Voice Commands Help -->
+            <div class="mt-8 p-4 bg-gradient-to-r from-primary/10 to-secondary/10 rounded-xl">
+                <h3 class="font-semibold text-sm mb-2 text-gray-700 dark:text-gray-300">Voice Commands</h3>
+                <div class="text-xs text-gray-600 dark:text-gray-400 space-y-1">
+                    <p>"Search for [product]"</p>
+                    <p>"Find [product name]"</p>
+                    <p>"Show [section name]"</p>
+                    <p>"Add [product] to cart"</p>
+                    <p>"Help" for more commands</p>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="ml-64 pt-16 min-h-screen">
+        <div class="p-6">
+            <!-- Dashboard Section -->
+            <section id="dashboard-section" class="space-y-6">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h2 class="text-3xl font-bold text-gray-900 dark:text-white">Dashboard</h2>
+                        <p class="text-gray-600 dark:text-gray-400">Welcome back! Here's what's happening in your store.</p>
+                    </div>
+                    <div class="flex items-center space-x-4">
+                        <select id="dateRange" class="px-4 py-2 bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 focus:ring-2 focus:ring-primary">
+                            <option value="7">Last 7 days</option>
+                            <option value="30" selected>Last 30 days</option>
+                            <option value="90">Last 90 days</option>
+                        </select>
+                        <button id="refreshData" class="px-4 py-2 bg-primary text-white rounded-xl hover:bg-primary/90 transition-colors">
+                            <i class="fas fa-sync-alt mr-2"></i>Refresh
+                        </button>
+                    </div>
+                </div>
+
+                <!-- KPI Cards -->
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                    <div class="card-hover bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-lg">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm text-gray-600 dark:text-gray-400">Total Revenue</p>
+                                <p class="text-2xl font-bold text-gray-900 dark:text-white" id="totalRevenue">$0</p>
+                                <p class="text-xs text-success"><i class="fas fa-arrow-up mr-1"></i><span id="revenueGrowth">0%</span></p>
+                            </div>
+                            <div class="w-12 h-12 bg-gradient-to-r from-success to-accent rounded-xl flex items-center justify-center">
+                                <i class="fas fa-dollar-sign text-white text-lg"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card-hover bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-lg">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm text-gray-600 dark:text-gray-400">Total Sales</p>
+                                <p class="text-2xl font-bold text-gray-900 dark:text-white" id="totalSales">0</p>
+                                <p class="text-xs text-primary"><i class="fas fa-arrow-up mr-1"></i><span id="salesGrowth">0%</span></p>
+                            </div>
+                            <div class="w-12 h-12 bg-gradient-to-r from-primary to-secondary rounded-xl flex items-center justify-center">
+                                <i class="fas fa-shopping-cart text-white text-lg"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card-hover bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-lg">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm text-gray-600 dark:text-gray-400">Products</p>
+                                <p class="text-2xl font-bold text-gray-900 dark:text-white" id="totalProducts">0</p>
+                                <p class="text-xs text-warning"><i class="fas fa-exclamation-triangle mr-1"></i><span id="lowStockAlert">0 low stock</span></p>
+                            </div>
+                            <div class="w-12 h-12 bg-gradient-to-r from-warning to-accent rounded-xl flex items-center justify-center">
+                                <i class="fas fa-box text-white text-lg"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card-hover bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-lg">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm text-gray-600 dark:text-gray-400">Today's Bills</p>
+                                <p class="text-2xl font-bold text-gray-900 dark:text-white" id="todaysBills">0</p>
+                                <p class="text-xs text-secondary"><i class="fas fa-receipt mr-1"></i><span id="todaysAmount">$0</span></p>
+                            </div>
+                            <div class="w-12 h-12 bg-gradient-to-r from-secondary to-primary rounded-xl flex items-center justify-center">
+                                <i class="fas fa-file-invoice text-white text-lg"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Charts Section -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- Sales Trend Chart -->
+                    <div class="bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-lg">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="text-lg font-semibold text-gray-900 dark:text-white">Sales Trend</h3>
+                            <div class="flex space-x-2">
+                                <button class="chart-type-btn active px-3 py-1 text-xs rounded-lg bg-primary/10 text-primary" data-type="line">Line</button>
+                                <button class="chart-type-btn px-3 py-1 text-xs rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700" data-type="bar">Bar</button>
+                            </div>
+                        </div>
+                        <div class="h-80">
+                            <canvas id="salesTrendChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Category Performance -->
+                    <div class="bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-lg">
+                        <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Category Performance</h3>
+                        <div class="h-80">
+                            <canvas id="categoryChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Recent Transactions & Top Products -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- Recent Transactions -->
+                    <div class="bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-lg">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="text-lg font-semibold text-gray-900 dark:text-white">Recent Transactions</h3>
+                            <button onclick="smartRetail.navigateToSection('transactions')" class="text-primary hover:text-primary/80 text-sm">
+                                View All <i class="fas fa-arrow-right ml-1"></i>
+                            </button>
+                        </div>
+                        <div id="recentTransactionsList" class="space-y-4">
+                            <!-- Dynamic content -->
+                        </div>
+                    </div>
+
+                    <!-- Top Products -->
+                    <div class="bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-lg">
+                        <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Top Selling Products</h3>
+                        <div id="topProductsList" class="space-y-4">
+                            <!-- Dynamic content -->
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Transactions Section -->
+            <section id="transactions-section" class="space-y-6 hidden">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h2 class="text-3xl font-bold text-gray-900 dark:text-white">Transaction History</h2>
+                        <p class="text-gray-600 dark:text-gray-400">View all sales transactions and receipts</p>
+                    </div>
+                    <div class="flex items-center space-x-4">
+                        <input type="date" id="transactionDateFilter" class="px-4 py-2 bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700">
+                        <select id="paymentMethodFilter" class="px-4 py-2 bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700">
+                            <option value="all">All Payment Methods</option>
+                            <option value="cash">Cash</option>
+                            <option value="card">Card</option>
+                            <option value="digital">Digital</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Transaction List -->
+                <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-lg">
+                    <div class="p-6 border-b border-gray-200 dark:border-gray-700">
+                        <div class="flex items-center justify-between">
+                            <h3 class="text-lg font-semibold text-gray-900 dark:text-white">All Transactions</h3>
+                            <div class="text-sm text-gray-500">
+                                Total: <span id="totalTransactions" class="font-semibold">0</span> transactions
+                            </div>
+                        </div>
+                    </div>
+                    <div id="transactionsList" class="divide-y divide-gray-200 dark:divide-gray-700">
+                        <!-- Dynamic content -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- Products Section -->
+            <section id="products-section" class="space-y-6 hidden">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h2 class="text-3xl font-bold text-gray-900 dark:text-white">Products</h2>
+                        <p class="text-gray-600 dark:text-gray-400">Manage your product inventory</p>
+                    </div>
+                    <div class="flex items-center space-x-4">
+                        <select id="categoryFilter" class="px-4 py-2 bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700">
+                            <option value="all">All Categories</option>
+                        </select>
+                        <button id="addProductBtn" class="px-6 py-2 bg-primary text-white rounded-xl hover:bg-primary/90 transition-colors floating-action">
+                            <i class="fas fa-plus mr-2"></i>Add Product
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Products Grid -->
+                <div id="productsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                    <!-- Dynamic content -->
+                </div>
+            </section>
+
+            <!-- Sales Section -->
+            <section id="sales-section" class="space-y-6 hidden">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h2 class="text-3xl font-bold text-gray-900 dark:text-white">Point of Sale</h2>
+                        <p class="text-gray-600 dark:text-gray-400">Process customer transactions</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <!-- Product Selection -->
+                    <div class="lg:col-span-2 space-y-6">
+                        <div class="bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-lg">
+                            <div class="flex items-center space-x-4 mb-6">
+                                <div class="relative flex-1">
+                                    <input type="text" id="productSearch" placeholder="Search products or scan barcode..." 
+                                           class="w-full pl-10 pr-4 py-3 bg-gray-50 dark:bg-gray-700 rounded-xl border-0 focus:ring-2 focus:ring-primary">
+                                    <i class="fas fa-search absolute left-3 top-4 text-gray-400"></i>
+                                </div>
+                                <button id="barcodeBtn" class="p-3 bg-secondary text-white rounded-xl hover:bg-secondary/90">
+                                    <i class="fas fa-barcode"></i>
+                                </button>
+                            </div>
+                            <div id="salesProductsGrid" class="grid grid-cols-2 md:grid-cols-3 gap-4">
+                                <!-- Dynamic content -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Shopping Cart -->
+                    <div class="bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-lg">
+                        <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Shopping Cart</h3>
+                        <div id="shoppingCart" class="space-y-3 mb-6 max-h-64 overflow-y-auto">
+                            <!-- Dynamic content -->
+                        </div>
+                        
+                        <div class="border-t dark:border-gray-700 pt-4 space-y-4">
+                            <div class="flex justify-between text-lg font-semibold">
+                                <span>Total:</span>
+                                <span id="cartTotal">$0.00</span>
+                            </div>
+                            <div class="space-y-3">
+                                <input type="text" id="customerName" placeholder="Customer Name (Optional)" 
+                                       class="w-full px-3 py-2 bg-gray-50 dark:bg-gray-700 rounded-lg border-0 focus:ring-2 focus:ring-primary">
+                                <select id="paymentMethod" class="w-full px-3 py-2 bg-gray-50 dark:bg-gray-700 rounded-lg border-0 focus:ring-2 focus:ring-primary">
+                                    <option value="cash">Cash</option>
+                                    <option value="card">Card</option>
+                                    <option value="digital">Digital Payment</option>
+                                </select>
+                                <button id="processSaleBtn" class="w-full py-3 bg-success text-white rounded-xl hover:bg-success/90 transition-colors font-semibold">
+                                    <i class="fas fa-credit-card mr-2"></i>Process Sale
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- AI Predictions Section -->
+            <section id="predictions-section" class="space-y-6 hidden">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h2 class="text-3xl font-bold text-gray-900 dark:text-white">AI Predictions</h2>
+                        <p class="text-gray-600 dark:text-gray-400">Leverage machine learning for business insights</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- Sales Prediction -->
+                    <div class="bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-lg">
+                        <h3 class="text-xl font-semibold text-gray-900 dark:text-white mb-4">Sales Prediction</h3>
+                        <form id="salesPredictionForm" class="space-y-4">
+                            <div class="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Product</label>
+                                    <select name="product_id" class="w-full px-3 py-2 bg-gray-50 dark:bg-gray-700 rounded-lg border-0 focus:ring-2 focus:ring-primary">
+                                        <option value="">Select Product</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Price</label>
+                                    <input type="number" name="price" step="0.01" class="w-full px-3 py-2 bg-gray-50 dark:bg-gray-700 rounded-lg border-0 focus:ring-2 focus:ring-primary">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Discount %</label>
+                                    <input type="number" name="discount_percent" min="0" max="100" class="w-full px-3 py-2 bg-gray-50 dark:bg-gray-700 rounded-lg border-0 focus:ring-2 focus:ring-primary">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Holiday</label>
+                                    <select name="is_holiday" class="w-full px-3 py-2 bg-gray-50 dark:bg-gray-700 rounded-lg border-0 focus:ring-2 focus:ring-primary">
+                                        <option value="0">No</option>
+                                        <option value="1">Yes</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <button type="submit" class="w-full py-3 bg-primary text-white rounded-xl hover:bg-primary/90 transition-colors">
+                                <i class="fas fa-chart-line mr-2"></i>Predict Sales
+                            </button>
+                        </form>
+
+                        <div id="salesPredictionResult" class="hidden mt-6 p-4 bg-primary/10 rounded-xl">
+                            <h4 class="font-semibold text-primary mb-2">Prediction Results</h4>
+                            <div class="space-y-2 text-sm">
+                                <div class="flex justify-between">
+                                    <span>Expected Sales:</span>
+                                    <span id="predictedSales" class="font-semibold">-</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span>Confidence:</span>
+                                    <span id="salesConfidence" class="font-semibold">-</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span>Expected Revenue:</span>
+                                    <span id="expectedRevenue" class="font-semibold">-</span>
+                                </div>
+                                <div class="mt-3 p-3 bg-white dark:bg-gray-700 rounded-lg">
+                                    <p class="text-xs text-gray-600 dark:text-gray-400" id="salesRecommendation">-</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Stock Prediction -->
+                    <div class="bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-lg">
+                        <h3 class="text-xl font-semibold text-gray-900 dark:text-white mb-4">Stock Prediction</h3>
+                        <form id="stockPredictionForm" class="space-y-4">
+                            <div class="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Product</label>
+                                    <select name="product_id" class="w-full px-3 py-2 bg-gray-50 dark:bg-gray-700 rounded-lg border-0 focus:ring-2 focus:ring-primary">
+                                        <option value="">Select Product</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Current Stock</label>
+                                    <input type="number" name="current_stock" min="0" class="w-full px-3 py-2 bg-gray-50 dark:bg-gray-700 rounded-lg border-0 focus:ring-2 focus:ring-primary">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Avg Daily Sales</label>
+                                    <input type="number" name="avg_daily_sales" min="0" step="0.1" class="w-full px-3 py-2 bg-gray-50 dark:bg-gray-700 rounded-lg border-0 focus:ring-2 focus:ring-primary">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Lead Time (days)</label>
+                                    <input type="number" name="lead_time" min="1" value="7" class="w-full px-3 py-2 bg-gray-50 dark:bg-gray-700 rounded-lg border-0 focus:ring-2 focus:ring-primary">
+                                </div>
+                            </div>
+                            <button type="submit" class="w-full py-3 bg-secondary text-white rounded-xl hover:bg-secondary/90 transition-colors">
+                                <i class="fas fa-boxes mr-2"></i>Predict Stock Needs
+                            </button>
+                        </form>
+
+                        <div id="stockPredictionResult" class="hidden mt-6 p-4 bg-secondary/10 rounded-xl">
+                            <h4 class="font-semibold text-secondary mb-2">Prediction Results</h4>
+                            <div class="space-y-2 text-sm">
+                                <div class="flex justify-between">
+                                    <span>Stock Needed:</span>
+                                    <span id="predictedStock" class="font-semibold">-</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span>Reorder Point:</span>
+                                    <span id="reorderPoint" class="font-semibold">-</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span>Optimal Order Qty:</span>
+                                    <span id="optimalOrderQty" class="font-semibold">-</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span>Days Until Stockout:</span>
+                                    <span id="daysUntilStockout" class="font-semibold">-</span>
+                                </div>
+                                <div class="mt-3 p-3 bg-white dark:bg-gray-700 rounded-lg">
+                                    <p class="text-xs text-gray-600 dark:text-gray-400" id="stockRecommendation">-</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- Receipt Modal -->
+    <div id="receiptModal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50">
+        <div class="bg-white rounded-2xl p-6 max-w-md w-full mx-4 max-h-96 overflow-y-auto">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-xl font-semibold text-gray-900">Receipt Details</h2>
+                <button id="closeReceiptModal" class="text-gray-500 hover:text-gray-700">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            
+            <div id="receiptContent" class="receipt-paper p-4 rounded-lg">
+                <!-- Receipt content will be dynamically filled -->
+            </div>
+            
+            <div class="flex space-x-3 mt-4">
+                <button id="printReceipt" class="flex-1 py-2 bg-primary text-white rounded-lg hover:bg-primary/90 transition-colors">
+                    <i class="fas fa-print mr-2"></i>Print
+                </button>
+                <button id="downloadReceipt" class="flex-1 py-2 bg-secondary text-white rounded-lg hover:bg-secondary/90 transition-colors">
+                    <i class="fas fa-download mr-2"></i>Download
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Voice Recognition Status -->
+    <div id="voiceStatus" class="fixed bottom-6 right-6 hidden">
+        <div class="bg-gradient-to-r from-primary to-secondary text-white px-6 py-3 rounded-full shadow-lg animate-bounce-in">
+            <div class="flex items-center space-x-3">
+                <div class="w-3 h-3 bg-white rounded-full animate-pulse"></div>
+                <span class="font-medium">Listening...</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Voice Command Feedback -->
+    <div id="voiceFeedback" class="fixed bottom-20 right-6 hidden">
+        <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-lg p-4 max-w-sm">
+            <div class="flex items-start space-x-3">
+                <div class="w-6 h-6 bg-blue-500 rounded-full flex items-center justify-center flex-shrink-0">
+                    <i class="fas fa-microphone text-white text-xs"></i>
+                </div>
+                <div class="flex-1">
+                    <p class="text-sm font-medium text-gray-900 dark:text-white">Voice Command</p>
+                    <p id="voiceCommandText" class="text-xs text-gray-600 dark:text-gray-400"></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notification Toast -->
+    <div id="notificationToast" class="fixed top-20 right-6 z-50 hidden">
+        <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-lg p-4 max-w-sm animate-slide-up">
+            <div class="flex items-start space-x-3">
+                <div id="toastIcon" class="flex-shrink-0 w-6 h-6 rounded-full flex items-center justify-center">
+                    <i class="fas fa-check text-white text-sm"></i>
+                </div>
+                <div class="flex-1">
+                    <p id="toastMessage" class="text-sm font-medium text-gray-900 dark:text-white"></p>
+                </div>
+                <button id="closeToast" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300">
+                    <i class="fas fa-times text-sm"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Enhanced JavaScript -->
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
